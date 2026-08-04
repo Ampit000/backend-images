@@ -1,0 +1,13 @@
+[project]
+name = "image-service"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard,standart]>=0.141.1",
+    "minio>=7.2.20",
+    "python-multipart>=0.0.32",
+    "requests>=2.34.2",
+    "uvicorn>=0.52.0",
+]

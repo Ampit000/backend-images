@@ -1,0 +1,36 @@
+services:
+  fastapi_app:
+    container_name: fastapi_app
+    build: .
+    ports:
+      - "8080:8080"
+    restart: always
+    networks:
+      - service-2
+      - backend-network
+  minio:
+    container_name: fastapi_minio
+    image: minio/minio
+    environment:
+      - MINIO_ROOT_USER=root
+      - MINIO_ROOT_PASSWORD=rootpass123
+      - MINIO_DEFAULT_BUCKETS=bucket
+    networks:
+      - minio-network
+      - service-2
+    volumes:
+      - minio-volume:/data
+    ports:
+      - "9222:9000"
+      - "9223:9001"
+    command: [ "server", "--console-address", ":9001", "/data" ]
+
+networks:
+  backend-network:
+      external: true
+  minio-network:
+    driver: bridge
+  service-2:
+    driver: bridge
+volumes:
+  minio-volume:
