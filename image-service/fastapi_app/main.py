@@ -1,0 +1,52 @@
+from pathlib import Path
+from fastapi import FastAPI, File, HTTPException, Response, UploadFile, Form
+from utils.random import get_random_id
+from Minio.object import MinioClient
+from logs.log import LogCheck
+
+
+m = MinioClient()
+app = FastAPI()
+l = LogCheck()
+
+
+@app.get("/get_file")
+def get_image(key: str,bucket_name: str = Form(...)):
+    try:
+        list_obj = m.get_list_obj_minio_bucket(key, bucket_name)
+        img_name = m.cheak_minio_object(key,list_obj)
+        if img_name != None:
+            img_name = str(img_name)
+            img = m.get_minio_object(img_name,bucket_name)
+            return Response(content=img, media_type="image/jpeg")
+        else:
+            raise HTTPException(status_code=404, detail="File not found")
+    except HTTPException:
+        raise
+    except Exception as e:
+        l.error_log(e)
+        return {"error": str(e)}
+
+@app.post("/upload")
+def upload_photo(file: UploadFile = File(...),bucket_name: str = Form(...)):
+    key = get_random_id()
+    original_name = file.filename
+    suffix = Path(original_name).suffix
+    final_name = f"{key}{suffix}"
+    try:
+        m.chek_minio_bucket(bucket_name)
+
+        file_data = file.file.read()
+        file_size = len(file_data)
+
+        m.upload_minio_bucket(bucket_name,final_name,
+                            file_data,file_size,
+                            file)
+        return {
+            "key": key,
+            "content": final_name,
+            "content_type": file.content_type
+                }
+    except Exception as e:
+        l.error_log(e)
+        return {"error": str(e)}
