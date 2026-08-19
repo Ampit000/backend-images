@@ -19,6 +19,8 @@
     <orderEntry type="jdk" jdkName="uv (main-service)" jdkType="Python SDK" />
     <orderEntry type="sourceFolder" forTests="false" />
     <orderEntry type="module" module-name="image-service" />
+    <orderEntry type="module" module-name="img_web" />
+    <orderEntry type="module" module-name="frontend" />
   </component>
   <component name="TemplatesService">
     <option name="TEMPLATE_CONFIGURATION" value="Django" />

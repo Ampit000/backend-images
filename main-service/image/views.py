@@ -1,12 +1,50 @@
 import requests
-from django.http import HttpResponse, Http404
+from django.http import HttpResponse
+from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.response import Response
-from .serializers import ImageUploadSerializer
-from .utils.random import get_random_id, get_random_id_minio
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from cookie_app.views import set_jwt_cookies
+from .serializers import ImageUploadSerializer, RegisterSerializer
+from .utils.random import get_random_id_minio
 from .models import UserBucket
+from rest_framework.permissions import AllowAny
+
+class UserForm(APIView):
+    permission_classes = [AllowAny]
+    def post(self, request):
+            serializer = RegisterSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            user = serializer.save()
+
+            refresh = RefreshToken.for_user(user)
+            access_token = str(refresh.access_token)
+            refresh_token = str(refresh)
+
+            response =  Response({
+                'message': 'Регистрация прошла успешно',
+                'username': user.username,
+            }, status=status.HTTP_201_CREATED)
+
+            set_jwt_cookies(
+                response,
+                access_token,
+                refresh_token,
+            )
+
+            return response
+
+class GetAllImages(APIView):
+    permission_classes = [IsAuthenticated]
+    def get(self, request):
+        user = UserBucket.objects.get(user=request.user,)
+        bucket = user.bucket
+        data = {'bucket_name': bucket}
+        response = requests.get('http://fastapi_app:8080/get_all_file',data=data)
+        return HttpResponse(content=response.content, content_type="image/jpeg")
 
 class ForwardTextView(APIView):
     permission_classes = [IsAuthenticated]

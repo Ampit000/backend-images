@@ -1,9 +1,6 @@
-from urllib.parse import urlsplit
-
 from django.urls import include, path
 from django.contrib.auth.models import User
 from rest_framework import routers, serializers, viewsets
-
 
 class UserSerializer(serializers.HyperlinkedModelSerializer):
     class Meta:
@@ -16,10 +13,10 @@ class UserViewSet(viewsets.ModelViewSet):
 
 router = routers.DefaultRouter()
 router.register(r"users", UserViewSet)
-
 urlpatterns = [
-    path("auth/", include("rest_framework.urls", namespace="rest_framework")),
+    path("auth/", include("main_service.auth_urls")),
     path("users/", include(router.urls)),
     path("image/", include("image.urls")),
+    path("token/", include("cookie_app.api_token")),
 ]
 

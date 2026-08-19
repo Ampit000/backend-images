@@ -1,5 +1,5 @@
 from io import BytesIO
-from typing import Iterator
+from typing import Iterator, Any
 
 from minio import Minio
 from minio.datatypes import Object
@@ -57,3 +57,16 @@ class MinioClient():
         finally:
             response.close()
             response.release_conn()
+
+    def get_all_minio_object(self,bucket_name: str) -> list[Any]:
+        list_objs = self.minio_client.list_objects(bucket_name)
+        final_list = []
+        for name in list_objs:
+            response = self.minio_client.get_object(bucket_name, name)
+            try:
+                final_list.append(response.read())
+            finally:
+                response.close()
+                response.release_conn()
+        return final_list
+

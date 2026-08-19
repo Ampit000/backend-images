@@ -9,6 +9,16 @@ m = MinioClient()
 app = FastAPI()
 l = LogCheck()
 
+@app.get("/get_all_file")
+def get_all_file(bucket_name: str = Form(...)):
+    try:
+        list_images = m.get_all_minio_object(bucket_name)
+        return list_images
+    except Exception as e:
+        l.error_log(e)
+        return {"error": str(e)}
+
+
 
 @app.get("/get_file")
 def get_image(key: str,bucket_name: str = Form(...)):
@@ -44,6 +54,7 @@ def upload_photo(file: UploadFile = File(...),bucket_name: str = Form(...)):
                             file)
         return {
             "key": key,
+            "bucket": bucket_name,
             "content": final_name,
             "content_type": file.content_type
                 }

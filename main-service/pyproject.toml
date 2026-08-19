@@ -6,8 +6,10 @@ requires-python = ">=3.12"
 dependencies = [
     "automium-web>=0.1.1",
     "django>=6.0.7",
+    "django-cors-headers>=4.9.0",
     "django-filter>=26.1",
     "djangorestframework>=3.17.1",
+    "djangorestframework-simplejwt>=5.5.1",
     "fastapi>=0.141.1",
     "markdown>=3.10.2",
     "minio>=7.2.20",
