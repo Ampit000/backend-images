@@ -46,8 +46,6 @@ onMounted(() => {
     <nav>
       <!-- Ссылки для неавторизованных пользователей -->
       <template v-if="!isAuthenticated">
-        <RouterLink to="/register">registration</RouterLink>
-        <RouterLink :to="{ name: 'login' }">log in</RouterLink>
       </template>
 
       <!-- Навигация и кнопка выхода для авторизованных пользователей -->

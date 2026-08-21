@@ -1,6 +1,6 @@
 <template>
   <div class="register-container">
-    <h2>Регистрация</h2>
+    <h2>{{ isLoginMode ? 'Вход' : 'Регистрация' }}</h2>
 
     <form @submit.prevent="submitForm" class="register-form">
       <div class="form-group">
@@ -25,9 +25,15 @@
         />
       </div>
 
-      <button type="submit" :disabled="isLoading">
-        {{ isLoading ? 'Регистрация...' : 'Зарегистрироваться' }}
+      <button type="submit" class="submit-btn" :disabled="isLoading">
+        {{ isLoading ? 'Загрузка...' : (isLoginMode ? 'Вход' : 'Зарегистрироваться') }}
       </button>
+
+      <div class="toggle-mode">
+        <button type="button" class="link-btn" @click="toggleMode">
+          {{ isLoginMode ? 'У меня нет аккаунта' : 'У меня уже есть аккаунт' }}
+        </button>
+      </div>
 
       <!-- Вывод сообщений об ошибке или успехе -->
       <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
@@ -39,11 +45,11 @@
 <script setup>
 import { ref, reactive } from 'vue';
 import { useRouter } from 'vue-router';
-import axios from 'axios';
-import {jwtDecode} from "jwt-decode";
 import api from '../services/api';
 
 const router = useRouter();
+
+const isLoginMode = ref(true);
 
 const formData = reactive({
   username: '',
@@ -55,30 +61,36 @@ const isLoading = ref(false);
 const errorMessage = ref('');
 const successMessage = ref('');
 
+const toggleMode = () => {
+  isLoginMode.value = !isLoginMode.value;
+  errorMessage.value = '';
+  successMessage.value = '';
+};
+
 // Функция отправки формы
 const submitForm = async () => {
   isLoading.value = true;
   errorMessage.value = '';
   successMessage.value = '';
 
+  const endpoint = isLoginMode.value ? 'auth/login/' : 'auth/registration/';
+
   try {
-    // Отправляем POST-запрос с данными формы
+    const response = await api.post(endpoint, formData);
 
-    const response = await api.post('auth/registration/', formData);
-
-    successMessage.value = 'Регистрация прошла успешно!';
+    successMessage.value = isLoginMode.value
+      ? 'Вход выполнен успешно!'
+      : 'Регистрация прошла успешно!';
 
     // Очистка формы
     formData.username = '';
     formData.password = '';
 
     router.push('/home');
-
   } catch (error) {
-    // Обработка ошибок Axios (ответ от сервера с кодом 4xx/5xx)
     if (error.response?.data) {
       const data = error.response.data;
-      errorMessage.value = data.detail || data.username?.[0] || 'Ошибка при регистрации';
+      errorMessage.value = data.detail || data.username?.[0] || 'Ошибка при обработке запроса';
     } else {
       errorMessage.value = error.message || 'Ошибка сети';
     }
@@ -87,6 +99,7 @@ const submitForm = async () => {
   }
 };
 </script>
+
 <style scoped>
 .register-container {
   position: absolute;
@@ -101,19 +114,29 @@ const submitForm = async () => {
   border-radius: 8px;
   box-sizing: border-box;
 }
-.form-group {
-  margin-bottom: 25px;
+
+h2 {
+  text-align: center;
+  margin-top: 0;
+  margin-bottom: 20px;
 }
+
+.form-group {
+  margin-bottom: 20px;
+}
+
 .form-group label {
   display: block;
   margin-bottom: 5px;
 }
+
 .form-group input {
   width: 100%;
   padding: 8px;
   box-sizing: border-box;
 }
-button {
+
+.submit-btn {
   width: 100%;
   padding: 10px;
   background-color: #4CAF50;
@@ -122,15 +145,40 @@ button {
   border-radius: 4px;
   cursor: pointer;
 }
-button:disabled {
+
+.submit-btn:disabled {
   background-color: #a0d4a1;
+  cursor: not-allowed;
 }
+
+.toggle-mode {
+  text-align: center;
+  margin-top: 15px;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: #0066cc;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+  font-size: 14px;
+}
+
+.link-btn:hover {
+  color: #004499;
+}
+
 .error {
   color: red;
   margin-top: 10px;
+  text-align: center;
 }
+
 .success {
   color: green;
   margin-top: 10px;
+  text-align: center;
 }
 </style>
