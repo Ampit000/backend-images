@@ -1,5 +1,7 @@
+import base64
+import traceback
 from pathlib import Path
-from fastapi import FastAPI, File, HTTPException, Response, UploadFile, Form
+from fastapi import FastAPI, File, HTTPException, Response, UploadFile, Form,Query
 from utils.random import get_random_id
 from Minio.object import MinioClient
 from logs.log import LogCheck
@@ -10,13 +12,14 @@ app = FastAPI()
 l = LogCheck()
 
 @app.get("/get_all_file")
-def get_all_file(bucket_name: str = Form(...)):
+def get_all_file(bucket_name: str = Query(...)):
     try:
         list_images = m.get_all_minio_object(bucket_name)
         return list_images
     except Exception as e:
         l.error_log(e)
-        return {"error": str(e)}
+        traceback.print_exc()
+        return {"error": f"{type(e).__name__}: {str(e)} "}
 
 
 
@@ -36,6 +39,18 @@ def get_image(key: str,bucket_name: str = Form(...)):
     except Exception as e:
         l.error_log(e)
         return {"error": str(e)}
+@app.delete("/delete_image")
+def delete_image(bucket_name: str = Query(...),
+    img_name: str = Query(...)):
+    try:
+        if m.delete_minio_object(bucket_name,img_name):
+            return Response(status_code=204)
+        return Response(status_code=404)
+    except Exception as e:
+        l.error_log(e)
+        print(f"error: {str(e)}")
+        return Response(status_code=500)
+
 
 @app.post("/upload")
 def upload_photo(file: UploadFile = File(...),bucket_name: str = Form(...)):

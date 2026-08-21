@@ -6,7 +6,6 @@ from rest_framework.views import APIView
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
-
 from cookie_app.views import set_jwt_cookies
 from .serializers import ImageUploadSerializer, RegisterSerializer
 from .utils.random import get_random_id_minio
@@ -37,14 +36,25 @@ class UserForm(APIView):
 
             return response
 
+class DeleteImageView(APIView):
+    permission_classes = [IsAuthenticated]
+    def delete(self, request):
+        user = UserBucket.objects.get(user=request.user)
+        bucket = str(user.bucket)
+        img_name = request.query_params.get('name')
+        data = {
+            'bucket_name': bucket,
+            'img_name': img_name,
+                }
+        response = requests.delete('http://fastapi_app:8080/delete_image',params=data)
+        return Response( status=response.status_code)
 class GetAllImages(APIView):
     permission_classes = [IsAuthenticated]
     def get(self, request):
         user = UserBucket.objects.get(user=request.user,)
-        bucket = user.bucket
-        data = {'bucket_name': bucket}
-        response = requests.get('http://fastapi_app:8080/get_all_file',data=data)
-        return HttpResponse(content=response.content, content_type="image/jpeg")
+        data = {'bucket_name': user.bucket}
+        response = requests.get('http://fastapi_app:8080/get_all_file',params=data)
+        return Response(response.json(), status=response.status_code)
 
 class ForwardTextView(APIView):
     permission_classes = [IsAuthenticated]

@@ -1,13 +1,11 @@
+import base64
 from io import BytesIO
 from typing import Iterator, Any
-
 from minio import Minio
 from minio.datatypes import Object
-
 from fastapi import UploadFile
-
-from logs.log import LogCheck
 from urllib3 import BaseHTTPResponse
+from logs.log import LogCheck
 
 l = LogCheck()
 
@@ -58,15 +56,28 @@ class MinioClient():
             response.close()
             response.release_conn()
 
+    def delete_minio_object(self,bucket_name: str,name: str,) -> bool:
+        try:
+            self.minio_client.remove_object(bucket_name=bucket_name, object_name=name)
+            return True
+        except Exception as e:
+            print(f"Ошибка: {e}")
+            return False
+
+
     def get_all_minio_object(self,bucket_name: str) -> list[Any]:
-        list_objs = self.minio_client.list_objects(bucket_name)
+        list_objs = list(self.minio_client.list_objects(bucket_name))
         final_list = []
         for name in list_objs:
-            response = self.minio_client.get_object(bucket_name, name)
-            try:
-                final_list.append(response.read())
-            finally:
-                response.close()
-                response.release_conn()
+            final_dict = {}
+            response = self.minio_client.get_object(bucket_name, name.object_name)
+            with response:
+                img_bytes = response.read()
+                img_b64 = base64.b64encode(img_bytes).decode('utf-8')
+                final_dict = {
+                    "name": name.object_name,
+                    "img": img_b64,
+                }
+                final_list.append(final_dict)
         return final_list
 
