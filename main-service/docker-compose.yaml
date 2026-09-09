@@ -25,11 +25,15 @@ services:
     networks:
       - backend-network
       - service-1
+      - app_network
 networks:
   backend-network:
       external: true
   service-1:
     driver: bridge
+  app_network:
+    name: app_network
+    external: true
 
 volumes:
   local_pg_data:

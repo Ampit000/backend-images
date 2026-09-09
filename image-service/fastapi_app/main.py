@@ -24,14 +24,14 @@ def get_all_file(bucket_name: str = Query(...)):
 
 
 @app.get("/get_file")
-def get_image(key: str,bucket_name: str = Form(...)):
+def get_image(key: str, bucket_name: str):
     try:
         list_obj = m.get_list_obj_minio_bucket(key, bucket_name)
         img_name = m.cheak_minio_object(key,list_obj)
         if img_name != None:
             img_name = str(img_name)
             img = m.get_minio_object(img_name,bucket_name)
-            return Response(content=img, media_type="image/jpeg")
+            return Response(content=img, media_type="image/jpeg",status_code=200)
         else:
             raise HTTPException(status_code=404, detail="File not found")
     except HTTPException:

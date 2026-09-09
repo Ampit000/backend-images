@@ -1,4 +1,132 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
-  <component name="PropertiesComponent">{}</component>
+  <component name="ChangeListManager">
+    <list default="true" id="0ddf7bae-77f2-47a5-9497-e8f125c100a0" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/click-service/.dockerignore" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/click-service/Dockerfile" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/click-service/app_fastapi.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/click-service/docker-compose.yaml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/click-service/kafka_service/Dockerfile" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/click-service/kafka_service/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/click-service/kafka_service/consumer.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/click-service/log/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/click-service/log/logger.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/click-service/sql_scripts/script_table.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/img_web.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/img_web.iml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/click-service/ClickStack/.env" beforeDir="false" afterPath="$PROJECT_DIR$/click-service/ClickStack/.env" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/click-service/ClickStack/docker-compose.yml" beforeDir="false" afterPath="$PROJECT_DIR$/click-service/ClickStack/docker-compose.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/package-lock.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/components/HelloWorld.vue" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/HelloWorld.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/image-service/fastapi_app/Minio/object.py" beforeDir="false" afterPath="$PROJECT_DIR$/image-service/fastapi_app/Minio/object.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/image-service/fastapi_app/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/image-service/fastapi_app/main.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main-service/.idea/main-service.iml" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/.idea/main-service.iml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main-service/.idea/modules.xml" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/.idea/modules.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main-service/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/.idea/vcs.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main-service/docker-compose.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/docker-compose.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main-service/image/urls.py" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/image/urls.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main-service/image/views.py" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/image/views.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main-service/main_service/api_urls.py" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/main_service/api_urls.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main-service/main_service/settings.py" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/main_service/settings.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main-service/main_service/urls.py" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/main_service/urls.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main-service/pyproject.toml" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/pyproject.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main-service/uv.lock" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/uv.lock" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Python Script" />
+      </list>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;Ampit000&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;git@github.com:Ampit000/backend-images.git&quot;,
+    &quot;accountId&quot;: &quot;af11778d-60ad-40b7-90fc-761dea1df484&quot;
+  }
+}</component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 1,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3Ioh96F6ivvoNMGGsfRdt19LY0P" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;ai.playground.ignore.import.keys.banner.in.settings&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/home/ampit/Desktop/img_web&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;ts.external.directory.path&quot;: &quot;/home/ampit/Downloads/pycharm-2025.3.6/plugins/javascript-plugin/jsLanguageServicesImpl/external&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  },
+  &quot;keyToStringList&quot;: {
+    &quot;DatabaseDriversLRU&quot;: [
+      &quot;postgresql&quot;
+    ]
+  }
+}</component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-js-predefined-d6986cc7102b-9b0f141eb926-JavaScript-PY-253.33813.30" />
+        <option value="bundled-python-sdk-929bdeb5c976-6d6dccd035ac-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-253.33813.30" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="0ddf7bae-77f2-47a5-9497-e8f125c100a0" name="Changes" comment="" />
+      <created>1788436673627</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1788436673627</updated>
+      <workItem from="1788436674637" duration="7528000" />
+      <workItem from="1788693058662" duration="5000" />
+      <workItem from="1788788871973" duration="669000" />
+      <workItem from="1788789870877" duration="4878000" />
+      <workItem from="1788857017772" duration="11435000" />
+      <workItem from="1788874868400" duration="72000" />
+      <workItem from="1788948800699" duration="346000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
 </project>

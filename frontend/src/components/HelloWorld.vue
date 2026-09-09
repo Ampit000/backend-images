@@ -9,6 +9,13 @@
           style="display: none"
           @change="onFileSelected"
         />
+        <button
+          class="btn btn-primary"
+          @click="allStats(list_img[0]?.bucket)"
+          :disabled="list_img.length === 0"
+        >
+          Общая статистика
+        </button>
         <button class="btn btn-primary" @click="triggerFileInput">Добавить</button>
         <button class="btn btn-secondary" @click="handleLogout">Выйти</button>
       </div>
@@ -24,17 +31,19 @@
         :key="imgObject.name"
         class="image-item"
         :data-name="imgObject.name"
+        :data-bucket="imgObject.bucket"
       >
         <img :src="imgObject.src" :alt="imgObject.name" />
 
         <div class="item-actions">
-          <button class="card-btn btn-share" @click="handleShare(imgObject.name)">Поделиться</button>
+          <button class="card-btn btn-stats" @click="handleStats(imgObject.name, imgObject.bucket)">Статистика</button>
+          <button class="card-btn btn-share" @click="handleShare(imgObject.name, imgObject.bucket)">Поделиться</button>
           <button class="card-btn btn-delete" @click="deleteImg(imgObject.name)">Удалить</button>
         </div>
       </div>
     </div>
 
-    <!-- Модальное окно "Поделиться" -->
+    <!-- Модальное окно: Поделиться -->
     <Teleport to="body">
       <Transition name="modal-fade">
         <div
@@ -45,24 +54,141 @@
           <div class="modal-container" role="dialog" aria-modal="true">
             <header class="modal-header">
               <h3>Поделиться изображением</h3>
-
               <button class="btn-close" @click="closeShareModal">&times;</button>
             </header>
 
             <section class="modal-body">
-            <div class="share-box">
-              <input
-                type="text"
-                class="share-input"
-                :value="shareUrl"
-                readonly
-                @focus="$event.target.select()"
-              />
-              <button class="btn btn-copy" @click="copyUrl">
-                {{ isCopied ? 'Скопировано!' : 'Копировать' }}
-              </button>
-            </div>
-          </section>
+              <div class="share-box">
+                <input
+                  type="text"
+                  class="share-input"
+                  :value="finalShareUrl"
+                  readonly
+                  @focus="$event.target.select()"
+                />
+                <button class="btn btn-copy" @click="copyUrl">
+                  {{ isCopied ? 'Скопировано!' : 'Копировать' }}
+                </button>
+              </div>
+
+              <!-- Настройки ограничений ссылки -->
+              <div class="share-settings">
+                <div class="setting-item">
+                  <div class="toggle-wrapper">
+                    <span class="setting-label">Ограничить по открытиям</span>
+                    <label class="switch">
+                      <input type="checkbox" v-model="limitViewsEnabled" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                  <div v-if="limitViewsEnabled" class="setting-input-wrapper">
+                    <input
+                      type="number"
+                      min="1"
+                      v-model.number="viewsLimit"
+                      @input="validateViews"
+                      class="number-input"
+                      placeholder="Кол-во открытий"
+                    />
+                    <span class="input-hint">открытий</span>
+                  </div>
+                </div>
+
+                <div class="setting-item">
+                  <div class="toggle-wrapper">
+                    <span class="setting-label">Ограничить по времени</span>
+                    <label class="switch">
+                      <input type="checkbox" v-model="limitTimeEnabled" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                  <div v-if="limitTimeEnabled" class="setting-input-wrapper">
+                    <input
+                      type="number"
+                      min="1"
+                      v-model.number="timeLimit"
+                      @input="validateTime"
+                      class="number-input"
+                      placeholder="Время действия"
+                    />
+                    <span class="input-hint">минут</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <!-- Модальное окно: Статистика -->
+    <Teleport to="body">
+      <Transition name="modal-fade">
+        <div
+          v-if="isStatsModalOpen"
+          class="modal-backdrop"
+          @click.self="closeStatsModal"
+        >
+          <div class="modal-container" role="dialog" aria-modal="true">
+            <header class="modal-header">
+              <h3>{{ isAllStatsMode ? 'Общая статистика' : 'Статистика просмотров' }}</h3>
+              <button class="btn-close" @click="closeStatsModal">&times;</button>
+            </header>
+
+            <section class="modal-body">
+              <div v-if="statsLoading" class="stats-loading">Загрузка статистики...</div>
+
+              <div v-else class="stats-grid">
+                <div class="stat-card clickable" @click="openChart('day')">
+                  <span class="stat-label">За день</span>
+                  <span class="stat-value">{{ statsData.watch_day }}</span>
+                </div>
+                <div class="stat-card clickable" @click="openChart('week')">
+                  <span class="stat-label">За неделю</span>
+                  <span class="stat-value">{{ statsData.watch_week }}</span>
+                </div>
+                <div class="stat-card clickable" @click="openChart('month')">
+                  <span class="stat-label">За месяц</span>
+                  <span class="stat-value">{{ statsData.watch_month }}</span>
+                </div>
+                <div class="stat-card clickable" @click="openChart('year')">
+                  <span class="stat-label">За год</span>
+                  <span class="stat-value">{{ statsData.watch_year }}</span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <!-- Модальное окно: Интерактивный график Chart.js -->
+    <Teleport to="body">
+      <Transition name="modal-fade">
+        <div
+          v-if="isChartModalOpen"
+          class="modal-backdrop"
+          @click.self="closeChartModal"
+        >
+          <div class="modal-container chart-container" role="dialog" aria-modal="true">
+            <header class="modal-header">
+              <h3>{{ isAllStatsMode ? 'Общий график' : 'График просмотров' }}</h3>
+              <button class="btn-close" @click="closeChartModal">&times;</button>
+            </header>
+
+            <section class="modal-body chart-body">
+              <div v-if="chartLoading" class="stats-loading">Построение графика...</div>
+
+              <div v-else-if="chartError" class="stats-loading" style="color: #ef4444;">
+                {{ chartError }}
+              </div>
+
+              <div v-else-if="chartDates && chartDates.length" class="chart-wrapper">
+                <Line :key="chartDates.join(',')" :data="computedChartData" :options="chartOptions" />
+              </div>
+
+              <div v-else class="stats-loading">Нет данных для графика</div>
+            </section>
           </div>
         </div>
       </Transition>
@@ -71,9 +197,31 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import api from '../services/api.js';
 import router from "../router/index.js";
+
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend
+} from 'chart.js';
+import { Line } from 'vue-chartjs';
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend
+);
 
 const fileInput = ref(null);
 const selectedFile = ref(null);
@@ -121,7 +269,8 @@ const fetchImages = async () => {
 
     list_img.value = items.map(item => ({
       name: item.name,
-      src: `data:image/jpeg;base64,${item.img}`
+      src: `data:image/jpeg;base64,${item.img}`,
+      bucket: item.bucket,
     }));
   } catch (error) {
     console.error("Ошибка при загрузке картинок:", error);
@@ -140,22 +289,275 @@ const handleLogout = async () => {
   }
 };
 
-const shareUrl = ref('');
+// --- Логика модального окна статистики ---
+const isStatsModalOpen = ref(false);
+const statsLoading = ref(false);
+const isAllStatsMode = ref(false);
+
+const statsData = ref({
+  watch_day: 0,
+  watch_week: 0,
+  watch_month: 0,
+  watch_year: 0
+});
+
+const currentStatsName = ref('');
+const currentStatsBucket = ref('');
+
+// Открытие статистики для конкретного изображения
+const handleStats = async (name, bucket = '') => {
+  isAllStatsMode.value = false;
+  isStatsModalOpen.value = true;
+  statsLoading.value = true;
+
+  try {
+    const clear_name = name.split('.').slice(0, -1).join('.');
+    currentStatsName.value = clear_name;
+    currentStatsBucket.value = bucket || (list_img.value.find(i => i.name === name)?.bucket || '');
+
+    const response = await api.get("/image/stats/" + clear_name);
+    statsData.value = response.data;
+  } catch (error) {
+    console.error('Ошибка получения статистики:', error);
+    statsData.value = {
+      watch_day: 0,
+      watch_week: 0,
+      watch_month: 0,
+      watch_year: 0
+    };
+  } finally {
+    statsLoading.value = false;
+  }
+};
+
+// Открытие общей статистики по всему бакету
+const allStats = async (bucket) => {
+  isAllStatsMode.value = true;
+  isStatsModalOpen.value = true;
+  statsLoading.value = true;
+
+  try {
+    const targetBucket = bucket || (list_img.value.length > 0 ? list_img.value[0].bucket : '');
+    currentStatsName.value = '';
+    currentStatsBucket.value = targetBucket;
+
+    const endpoint = targetBucket ? `/image/all-stats/${targetBucket}` : '/image/all-stats/';
+    const response = await api.get(endpoint);
+
+    statsData.value = response.data || {
+      watch_day: 0,
+      watch_week: 0,
+      watch_month: 0,
+      watch_year: 0
+    };
+  } catch (error) {
+    console.error('Ошибка получения общей статистики:', error);
+    statsData.value = {
+      watch_day: 0,
+      watch_week: 0,
+      watch_month: 0,
+      watch_year: 0
+    };
+  } finally {
+    statsLoading.value = false;
+  }
+};
+
+const closeStatsModal = () => {
+  isStatsModalOpen.value = false;
+};
+
+// --- Логика интерактивного графика (Chart.js) ---
+const isChartModalOpen = ref(false);
+const chartLoading = ref(false);
+const chartError = ref('');
+const chartDates = ref([]);
+const chartCounts = ref([]);
+
+const computedChartData = computed(() => ({
+  labels: chartDates.value,
+  datasets: [
+    {
+      label: 'Просмотры',
+      backgroundColor: '#f87979',
+      borderColor: '#e5e7eb',
+      borderWidth: 2,
+      pointBackgroundColor: '#f87979',
+      pointBorderColor: '#f87979',
+      pointRadius: 4,
+      pointHoverRadius: 6,
+      tension: 0,
+      data: chartCounts.value
+    }
+  ]
+}));
+
+const chartOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: {
+      position: 'top',
+      align: 'end',
+      labels: {
+        boxWidth: 28,
+        boxHeight: 12,
+        color: '#4b5563',
+        font: { size: 12 }
+      }
+    },
+    tooltip: {
+      enabled: true
+    }
+  },
+  scales: {
+    x: {
+      grid: {
+        color: '#f1f5f9'
+      },
+      ticks: {
+        color: '#6b7280'
+      }
+    },
+    y: {
+      beginAtZero: true,
+      suggestedMax: 5,
+      ticks: {
+        stepSize: 1,
+        precision: 0,
+        color: '#6b7280'
+      },
+      grid: {
+        color: '#e2e8f0'
+      }
+    }
+  }
+};
+
+const openChart = async (periodType) => {
+  isChartModalOpen.value = true;
+  chartLoading.value = true;
+  chartError.value = '';
+  chartDates.value = [];
+  chartCounts.value = [];
+
+  try {
+    // Базовые параметры: бакет и выбранный период
+    const requestParams = {
+      bucket_name: currentStatsBucket.value,
+      period: periodType // 'day', 'week', 'month', 'year'
+    };
+
+    // key добавляем только если смотрим конкретное фото
+    if (!isAllStatsMode.value && currentStatsName.value) {
+      requestParams.key = currentStatsName.value;
+    }
+
+    const response = await api.get('g/', { params: requestParams });
+
+    let resData = response.data;
+    if (typeof resData === 'string') {
+      try {
+        resData = JSON.parse(resData);
+      } catch (e) {
+        console.error("Ошибка парсинга:", e);
+      }
+    }
+
+    const rawX = resData?.hours || resData?.days || resData?.dates || [];
+    const rawY = resData?.counts || [];
+
+    if (Array.isArray(rawX) && rawX.length > 0) {
+      if (periodType === 'day' && typeof rawX[0] === 'number') {
+        chartDates.value = rawX.map(h => `${String(h).padStart(2, '0')}:00`);
+      } else {
+        chartDates.value = rawX.map(d => String(d));
+      }
+    }
+
+    chartCounts.value = Array.isArray(rawY) ? rawY.map(Number) : [];
+
+  } catch (error) {
+    console.error('Ошибка загрузки графика:', error);
+    chartError.value = error.response?.data?.error || error.message || 'Ошибка загрузки данных';
+  } finally {
+    chartLoading.value = false;
+  }
+};
+
+const closeChartModal = () => {
+  isChartModalOpen.value = false;
+  chartDates.value = [];
+  chartCounts.value = [];
+  chartError.value = '';
+};
+
+// --- Логика модального окна шаринга ---
+const baseShareUrl = ref('');
 const isShareModalOpen = ref(false);
 const isCopied = ref(false);
 
-const handleShare = (name) => {
+const limitViewsEnabled = ref(false);
+const viewsLimit = ref(1);
+
+const limitTimeEnabled = ref(false);
+const timeLimit = ref(1);
+const shareCreatedAt = ref(null);
+
+const validateViews = () => {
+  if (viewsLimit.value === null || viewsLimit.value === '' || viewsLimit.value < 1) {
+    viewsLimit.value = 1;
+  } else {
+    viewsLimit.value = Math.floor(viewsLimit.value);
+  }
+};
+
+const validateTime = () => {
+  if (timeLimit.value === null || timeLimit.value === '' || timeLimit.value < 1) {
+    timeLimit.value = 1;
+  } else {
+    timeLimit.value = Math.floor(timeLimit.value);
+  }
+};
+
+const finalShareUrl = computed(() => {
+  if (!baseShareUrl.value) return '';
+
+  const params = new URLSearchParams();
+
+  params.append('has_limit', limitViewsEnabled.value ? 'true' : 'false');
+  if (limitViewsEnabled.value) {
+    params.append('views_limit', String(viewsLimit.value || 1));
+  }
+
+  params.append('has_time_limit', limitTimeEnabled.value ? 'true' : 'false');
+  if (limitTimeEnabled.value) {
+    params.append('time_limit', String(timeLimit.value || 1));
+    params.append('created_at', shareCreatedAt.value);
+  }
+
+  return `${baseShareUrl.value}?${params.toString()}`;
+});
+
+const handleShare = (name, bucket_name) => {
   const clear_name = name.split('.').slice(0, -1).join('.');
-  shareUrl.value = "http://localhost:8000/api/image/s/" + clear_name;
-  isCopied.value = false; // Сбрасываем статус копирования при открытии
+  baseShareUrl.value = `http://localhost:8000/s/${bucket_name}/${clear_name}`;
+
+  shareCreatedAt.value = new Date().toISOString();
+
+  limitViewsEnabled.value = false;
+  viewsLimit.value = 1;
+  limitTimeEnabled.value = false;
+  timeLimit.value = 1;
+  isCopied.value = false;
   isShareModalOpen.value = true;
 };
 
 const copyUrl = async () => {
-  if (!shareUrl.value) return;
+  if (!finalShareUrl.value) return;
 
   try {
-    await navigator.clipboard.writeText(shareUrl.value);
+    await navigator.clipboard.writeText(finalShareUrl.value);
     isCopied.value = true;
     setTimeout(() => {
       isCopied.value = false;
@@ -212,7 +614,12 @@ onMounted(() => {
   transition: opacity 0.2s ease, background-color 0.2s ease;
 }
 
-.btn:hover {
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn:not(:disabled):hover {
   opacity: 0.85;
 }
 
@@ -228,13 +635,16 @@ onMounted(() => {
 
 .gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 16px;
   padding: 16px;
 }
 
 .status-msg {
   grid-column: 1 / -1;
+  text-align: center;
+  color: #6b7280;
+  padding: 40px;
 }
 
 .image-item {
@@ -261,12 +671,14 @@ onMounted(() => {
 .item-actions {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 60%);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0) 65%);
   display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: flex-end;
   justify-content: center;
-  gap: 8px;
-  padding: 12px;
+  gap: 6px;
+  padding: 12px 6px;
   opacity: 0;
   transition: opacity 0.2s ease-in-out;
 }
@@ -279,15 +691,25 @@ onMounted(() => {
   border: none;
   outline: none;
   cursor: pointer;
-  padding: 8px 14px;
-  font-size: 13px;
+  padding: 6px 8px;
+  font-size: 11px;
   font-weight: 500;
   border-radius: 6px;
+  white-space: nowrap;
   transition: background-color 0.2s, transform 0.1s;
 }
 
 .card-btn:active {
   transform: scale(0.96);
+}
+
+.btn-stats {
+  background-color: #0f766e;
+  color: #ffffff;
+}
+
+.btn-stats:hover {
+  background-color: #115e59;
 }
 
 .btn-share {
@@ -308,7 +730,6 @@ onMounted(() => {
   background-color: #d9363e;
 }
 
-/* Стили модального окна */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -328,6 +749,11 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.chart-container {
+  max-width: 700px;
+  width: 95%;
 }
 
 .modal-header {
@@ -359,29 +785,11 @@ onMounted(() => {
 
 .modal-body {
   padding: 20px;
-  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-/* Анимация */
-.modal-fade-enter-active,
-.modal-fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-
-.modal-fade-enter-active .modal-container,
-.modal-fade-leave-active .modal-container {
-  transition: transform 0.2s ease;
-}
-
-.modal-fade-enter-from,
-.modal-fade-leave-to {
-  opacity: 0;
-}
-
-.modal-fade-enter-from .modal-container,
-.modal-fade-leave-to .modal-container {
-  transform: scale(0.96);
-}
 .share-box {
   display: flex;
   gap: 8px;
@@ -393,7 +801,7 @@ onMounted(() => {
   padding: 8px 12px;
   border: 1px solid #d1d5db;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: 13px;
   background-color: #f9fafb;
   color: #1f2937;
   outline: none;
@@ -419,5 +827,176 @@ onMounted(() => {
 
 .btn-copy:hover {
   background-color: #1d4ed8;
+}
+
+.share-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 14px;
+}
+
+.setting-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toggle-wrapper {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.setting-label {
+  font-size: 13px;
+  color: #374151;
+  font-weight: 500;
+}
+
+.setting-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.number-input {
+  width: 100px;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+}
+
+.number-input:focus {
+  border-color: #2563eb;
+}
+
+.input-hint {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: #cbd5e1;
+  transition: 0.25s ease;
+  border-radius: 22px;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 16px;
+  width: 16px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: 0.25s ease;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+input:checked + .slider {
+  background-color: #2563eb;
+}
+
+input:checked + .slider:before {
+  transform: translateX(18px);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.stat-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.stat-card.clickable {
+  cursor: pointer;
+}
+
+.stat-card.clickable:hover {
+  transform: translateY(-2px);
+  border-color: #0f766e;
+  box-shadow: 0 4px 10px rgba(15, 118, 110, 0.1);
+}
+
+.stat-label {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: #0f766e;
+}
+
+.stats-loading {
+  text-align: center;
+  color: #64748b;
+  padding: 20px 0;
+}
+
+.chart-body {
+  align-items: center;
+  justify-content: center;
+}
+
+.chart-wrapper {
+  position: relative;
+  width: 100%;
+  height: 340px;
+}
+
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.modal-fade-enter-active .modal-container,
+.modal-fade-leave-active .modal-container {
+  transition: transform 0.2s ease;
+}
+
+.modal-fade-enter-from,
+.modal-fade-leave-to {
+  opacity: 0;
+}
+
+.modal-fade-enter-from .modal-container,
+.modal-fade-leave-to .modal-container {
+  transform: scale(0.96);
 }
 </style>

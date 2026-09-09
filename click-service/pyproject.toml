@@ -1,0 +1,14 @@
+[project]
+name = "click-service"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "aiokafka>=0.14.0",
+    "clickhouse-connect[async]>=1.7.2",
+    "clickhouse-orm>=3.2.0",
+    "fastapi>=0.141.1",
+    "tzdata>=2026.3",
+    "uvicorn>=0.52.4",
+]

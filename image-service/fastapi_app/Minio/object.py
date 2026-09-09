@@ -58,6 +58,12 @@ class MinioClient():
 
     def delete_minio_object(self,bucket_name: str,name: str,) -> bool:
         try:
+            if not '.' in name:
+                object = self.minio_client.list_objects(bucket_name)
+                for obj in object:
+                    file_name = obj.object_name
+                    self.minio_client.remove_object(bucket_name=bucket_name, object_name=file_name)
+                return True
             self.minio_client.remove_object(bucket_name=bucket_name, object_name=name)
             return True
         except Exception as e:
@@ -77,6 +83,7 @@ class MinioClient():
                 final_dict = {
                     "name": name.object_name,
                     "img": img_b64,
+                    "bucket": bucket_name,
                 }
                 final_list.append(final_dict)
         return final_list

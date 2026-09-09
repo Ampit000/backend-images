@@ -21,6 +21,7 @@
     <orderEntry type="module" module-name="image-service" />
     <orderEntry type="module" module-name="img_web" />
     <orderEntry type="module" module-name="frontend" />
+    <orderEntry type="module" module-name="click-service" />
   </component>
   <component name="TemplatesService">
     <option name="TEMPLATE_CONFIGURATION" value="Django" />
