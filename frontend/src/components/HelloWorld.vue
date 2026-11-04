@@ -43,6 +43,52 @@
       </div>
     </div>
 
+    <!-- Модальное окно: Редактор фото -->
+    <Teleport to="body">
+      <Transition name="modal-fade">
+        <div v-if="isEditorOpen" class="modal-backdrop" @click.self="cancelEdit">
+          <div class="modal-container editor-container" role="dialog" aria-modal="true">
+            <header class="modal-header">
+              <h3>Редактирование фото</h3>
+              <button class="btn-close" @click="cancelEdit">&times;</button>
+            </header>
+
+            <section class="modal-body editor-body">
+              <div class="editor-toolbar">
+                <label class="tool-item">
+                  <span>Цвет:</span>
+                  <input type="color" v-model="brushColor" />
+                </label>
+                <label class="tool-item">
+                  <span>Толщина:</span>
+                  <input type="range" min="1" max="25" v-model.number="brushWidth" />
+                  <span>{{ brushWidth }}px</span>
+                </label>
+                <button class="btn btn-secondary btn-sm" @click="resetToOriginal">Сбросить</button>
+              </div>
+
+              <div class="canvas-wrapper">
+                <canvas
+                  ref="editorCanvas"
+                  @mousedown="startDrawing"
+                  @mousemove="draw"
+                  @mouseup="stopDrawing"
+                  @mouseleave="stopDrawing"
+                ></canvas>
+              </div>
+
+              <div class="editor-actions">
+                <button class="btn btn-secondary" @click="cancelEdit" :disabled="uploading">Отмена</button>
+                <button class="btn btn-primary" @click="saveAndUpload" :disabled="uploading">
+                  {{ uploading ? 'Загрузка...' : 'Загрузить' }}
+                </button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
     <!-- Модальное окно: Поделиться -->
     <Teleport to="body">
       <Transition name="modal-fade">
@@ -71,7 +117,6 @@
                 </button>
               </div>
 
-              <!-- Настройки ограничений ссылки -->
               <div class="share-settings">
                 <div class="setting-item">
                   <div class="toggle-wrapper">
@@ -199,7 +244,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import api from '../services/api.js';
-import router from "../router/index.js";
+import router from '../router/index.js';
 
 import {
   Chart as ChartJS,
@@ -225,46 +270,138 @@ ChartJS.register(
 
 const fileInput = ref(null);
 const selectedFile = ref(null);
+const uploading = ref(false);
 
 const triggerFileInput = () => {
   fileInput.value.click();
 };
 
+// --- Редактор холста (Canvas) ---
+const isEditorOpen = ref(false);
+const editorCanvas = ref(null);
+const originalFileName = ref('');
+const brushColor = ref('#ff0000');
+const brushWidth = ref(4);
+
+let isDrawing = false;
+let ctx = null;
+let originalImageObj = null;
+
 const onFileSelected = (event) => {
   const file = event.target.files[0];
-  if (file) {
-    selectedFile.value = file;
-    handleAdd();
-  }
+  if (!file) return;
+
+  originalFileName.value = file.name;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    initCanvasEditor(e.target.result);
+  };
+  reader.readAsDataURL(file);
   event.target.value = '';
 };
 
+const initCanvasEditor = (imageSrc) => {
+  isEditorOpen.value = true;
+  originalImageObj = new Image();
+  originalImageObj.src = imageSrc;
+  originalImageObj.onload = () => {
+    const canvas = editorCanvas.value;
+    const maxWidth = 900;
+    const scale = Math.min(1, maxWidth / originalImageObj.width);
+    canvas.width = originalImageObj.width * scale;
+    canvas.height = originalImageObj.height * scale;
+
+    ctx = canvas.getContext('2d');
+    ctx.drawImage(originalImageObj, 0, 0, canvas.width, canvas.height);
+  };
+};
+
+const resetToOriginal = () => {
+  if (!ctx || !originalImageObj || !editorCanvas.value) return;
+  ctx.clearRect(0, 0, editorCanvas.value.width, editorCanvas.value.height);
+  ctx.drawImage(originalImageObj, 0, 0, editorCanvas.value.width, editorCanvas.value.height);
+};
+
+const startDrawing = (e) => {
+  isDrawing = true;
+  draw(e);
+};
+
+const stopDrawing = () => {
+  isDrawing = false;
+  if (ctx) ctx.beginPath();
+};
+
+const draw = (e) => {
+  if (!isDrawing || !ctx) return;
+  const rect = editorCanvas.value.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+
+  ctx.lineWidth = brushWidth.value;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = brushColor.value;
+
+  ctx.lineTo(x, y);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+};
+
+const cancelEdit = () => {
+  isEditorOpen.value = false;
+  selectedFile.value = null;
+};
+
+// Отправка на бэкенд
 const handleAdd = async () => {
   if (!selectedFile.value) return;
 
   const formData = new FormData();
-  formData.append("image", selectedFile.value);
+  formData.append('image', selectedFile.value);
 
+  uploading.value = true;
   try {
-    const response = await api.post("/image/upload/", formData, {
+    const response = await api.post('/image/upload/', formData, {
       headers: {
-        "Content-Type": "multipart/form-data",
+        'Content-Type': 'multipart/form-data',
       },
     });
-    fetchImages();
-    console.log("Успешно загружено:", response.data);
+    console.log('Успешно загружено:', response.data);
+    await fetchImages();
   } catch (error) {
-    console.error("Ошибка при загрузке:", error);
+    console.error('Ошибка при загрузке:', error);
+  } finally {
+    uploading.value = false;
+    selectedFile.value = null;
   }
 };
 
+const saveAndUpload = () => {
+  if (!editorCanvas.value) return;
+
+  editorCanvas.value.toBlob((blob) => {
+    if (!blob) return;
+
+    // Формируем имя файла с расширением .png
+    const baseName = originalFileName.value.substring(0, originalFileName.value.lastIndexOf('.')) || 'image';
+    const uploadName = `${baseName}_edited.png`;
+
+    selectedFile.value = new File([blob], uploadName, { type: 'image/png' });
+    isEditorOpen.value = false;
+    handleAdd();
+  }, 'image/png');
+};
+
+// --- Галерея ---
 const list_img = ref([]);
 const loading = ref(true);
 
 const fetchImages = async () => {
   loading.value = true;
   try {
-    const response = await api.get("/image/get-all-image/");
+    const response = await api.get('/image/get-all-image/');
     const items = Array.isArray(response.data) ? response.data : (response.data?.images || []);
 
     list_img.value = items.map(item => ({
@@ -273,7 +410,7 @@ const fetchImages = async () => {
       bucket: item.bucket,
     }));
   } catch (error) {
-    console.error("Ошибка при загрузке картинок:", error);
+    console.error('Ошибка при загрузке картинок:', error);
   } finally {
     loading.value = false;
   }
@@ -281,15 +418,15 @@ const fetchImages = async () => {
 
 const handleLogout = async () => {
   try {
-    await api.delete("/auth/logout/");
+    await api.delete('/auth/logout/');
   } catch (error) {
     console.log('Сессия на сервере уже была недействительна:', error);
   } finally {
-    await router.push("/login");
+    await router.push('/login');
   }
 };
 
-// --- Логика модального окна статистики ---
+// --- Статистика ---
 const isStatsModalOpen = ref(false);
 const statsLoading = ref(false);
 const isAllStatsMode = ref(false);
@@ -304,7 +441,6 @@ const statsData = ref({
 const currentStatsName = ref('');
 const currentStatsBucket = ref('');
 
-// Открытие статистики для конкретного изображения
 const handleStats = async (name, bucket = '') => {
   isAllStatsMode.value = false;
   isStatsModalOpen.value = true;
@@ -315,7 +451,7 @@ const handleStats = async (name, bucket = '') => {
     currentStatsName.value = clear_name;
     currentStatsBucket.value = bucket || (list_img.value.find(i => i.name === name)?.bucket || '');
 
-    const response = await api.get("/image/stats/" + clear_name);
+    const response = await api.get('/image/stats/' + clear_name);
     statsData.value = response.data;
   } catch (error) {
     console.error('Ошибка получения статистики:', error);
@@ -330,7 +466,6 @@ const handleStats = async (name, bucket = '') => {
   }
 };
 
-// Открытие общей статистики по всему бакету
 const allStats = async (bucket) => {
   isAllStatsMode.value = true;
   isStatsModalOpen.value = true;
@@ -367,7 +502,7 @@ const closeStatsModal = () => {
   isStatsModalOpen.value = false;
 };
 
-// --- Логика интерактивного графика (Chart.js) ---
+// --- График Chart.js ---
 const isChartModalOpen = ref(false);
 const chartLoading = ref(false);
 const chartError = ref('');
@@ -406,18 +541,12 @@ const chartOptions = {
         font: { size: 12 }
       }
     },
-    tooltip: {
-      enabled: true
-    }
+    tooltip: { enabled: true }
   },
   scales: {
     x: {
-      grid: {
-        color: '#f1f5f9'
-      },
-      ticks: {
-        color: '#6b7280'
-      }
+      grid: { color: '#f1f5f9' },
+      ticks: { color: '#6b7280' }
     },
     y: {
       beginAtZero: true,
@@ -427,9 +556,7 @@ const chartOptions = {
         precision: 0,
         color: '#6b7280'
       },
-      grid: {
-        color: '#e2e8f0'
-      }
+      grid: { color: '#e2e8f0' }
     }
   }
 };
@@ -442,13 +569,11 @@ const openChart = async (periodType) => {
   chartCounts.value = [];
 
   try {
-    // Базовые параметры: бакет и выбранный период
     const requestParams = {
       bucket_name: currentStatsBucket.value,
-      period: periodType // 'day', 'week', 'month', 'year'
+      period: periodType
     };
 
-    // key добавляем только если смотрим конкретное фото
     if (!isAllStatsMode.value && currentStatsName.value) {
       requestParams.key = currentStatsName.value;
     }
@@ -460,7 +585,7 @@ const openChart = async (periodType) => {
       try {
         resData = JSON.parse(resData);
       } catch (e) {
-        console.error("Ошибка парсинга:", e);
+        console.error('Ошибка парсинга:', e);
       }
     }
 
@@ -476,7 +601,6 @@ const openChart = async (periodType) => {
     }
 
     chartCounts.value = Array.isArray(rawY) ? rawY.map(Number) : [];
-
   } catch (error) {
     console.error('Ошибка загрузки графика:', error);
     chartError.value = error.response?.data?.error || error.message || 'Ошибка загрузки данных';
@@ -492,7 +616,7 @@ const closeChartModal = () => {
   chartError.value = '';
 };
 
-// --- Логика модального окна шаринга ---
+// --- Шаринг ---
 const baseShareUrl = ref('');
 const isShareModalOpen = ref(false);
 const isCopied = ref(false);
@@ -573,11 +697,11 @@ const closeShareModal = () => {
 
 const deleteImg = async (name) => {
   try {
-    await api.delete("/image/delete/", { params: { name } });
+    await api.delete('/image/delete/', { params: { name } });
     list_img.value = list_img.value.filter(image => image.name !== name);
-    console.log("Удалена картинка:", name);
+    console.log('Удалена картинка:', name);
   } catch (error) {
-    console.error("Ошибка при удалении:", error);
+    console.error('Ошибка при удалении:', error);
   }
 };
 
@@ -631,6 +755,11 @@ onMounted(() => {
 .btn-secondary {
   background-color: #e5e7eb;
   color: #1f2937;
+}
+
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 12px;
 }
 
 .gallery {
@@ -749,6 +878,57 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.editor-container {
+  max-width: 920px;
+  width: 95%;
+}
+
+.editor-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.editor-toolbar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.tool-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #374151;
+}
+
+.canvas-wrapper {
+  max-width: 100%;
+  max-height: 65vh;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #f8fafc;
+}
+
+canvas {
+  display: block;
+  cursor: crosshair;
+}
+
+.editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
 }
 
 .chart-container {

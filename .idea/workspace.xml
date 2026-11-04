@@ -2,36 +2,13 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="0ddf7bae-77f2-47a5-9497-e8f125c100a0" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/click-service/.dockerignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/click-service/Dockerfile" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/click-service/app_fastapi.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/click-service/docker-compose.yaml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/click-service/kafka_service/Dockerfile" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/click-service/kafka_service/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/click-service/kafka_service/consumer.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/click-service/log/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/click-service/log/logger.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/click-service/sql_scripts/script_table.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/img_web.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/img_web.iml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/click-service/ClickStack" beforeDir="false" afterPath="$PROJECT_DIR$/click-service/ClickStack" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/click-service/ClickStack/.env" beforeDir="false" afterPath="$PROJECT_DIR$/click-service/ClickStack/.env" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/click-service/ClickStack/docker-compose.yml" beforeDir="false" afterPath="$PROJECT_DIR$/click-service/ClickStack/docker-compose.yml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/package-lock.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/package.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/components/HelloWorld.vue" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/HelloWorld.vue" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/image-service/fastapi_app/Minio/object.py" beforeDir="false" afterPath="$PROJECT_DIR$/image-service/fastapi_app/Minio/object.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/image-service/fastapi_app/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/image-service/fastapi_app/main.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main-service/.idea/main-service.iml" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/.idea/main-service.iml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main-service/.idea/modules.xml" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/.idea/modules.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main-service/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/.idea/vcs.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main-service/docker-compose.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/docker-compose.yaml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main-service/image/urls.py" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/image/urls.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main-service/image/views.py" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/image/views.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main-service/main_service/api_urls.py" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/main_service/api_urls.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main-service/main_service/settings.py" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/main_service/settings.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main-service/main_service/urls.py" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/main_service/urls.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main-service/pyproject.toml" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/pyproject.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main-service/uv.lock" beforeDir="false" afterPath="$PROJECT_DIR$/main-service/uv.lock" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -77,7 +54,7 @@
     &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
     &quot;ai.playground.ignore.import.keys.banner.in.settings&quot;: &quot;true&quot;,
     &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/home/ampit/Desktop/img_web&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/home/ampit/Desktop/CodeWars&quot;,
     &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
     &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
     &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
@@ -111,7 +88,15 @@
       <workItem from="1788789870877" duration="4878000" />
       <workItem from="1788857017772" duration="11435000" />
       <workItem from="1788874868400" duration="72000" />
-      <workItem from="1788948800699" duration="346000" />
+      <workItem from="1788948800699" duration="2195000" />
+      <workItem from="1788980241188" duration="17000" />
+      <workItem from="1789556785949" duration="93000" />
+      <workItem from="1789556965232" duration="77000" />
+      <workItem from="1789557081247" duration="3137000" />
+      <workItem from="1789565653881" duration="631000" />
+      <workItem from="1789592470815" duration="1000" />
+      <workItem from="1789671305892" duration="41000" />
+      <workItem from="1789737462713" duration="12000" />
     </task>
     <servers />
   </component>
