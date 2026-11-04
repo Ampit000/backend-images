@@ -68,6 +68,8 @@
               </div>
 
               <div class="canvas-wrapper">
+                <div v-if="editorError" class="editor-error" role="alert">{{ editorError }}</div>
+                <div v-else-if="!editorReady" class="editor-loading">Подготовка изображения...</div>
                 <canvas
                   ref="editorCanvas"
                   @mousedown="startDrawing"
@@ -79,7 +81,7 @@
 
               <div class="editor-actions">
                 <button class="btn btn-secondary" @click="cancelEdit" :disabled="uploading">Отмена</button>
-                <button class="btn btn-primary" @click="saveAndUpload" :disabled="uploading">
+                <button class="btn btn-primary" @click="saveAndUpload" :disabled="uploading || !editorReady">
                   {{ uploading ? 'Загрузка...' : 'Загрузить' }}
                 </button>
               </div>
@@ -242,7 +244,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, nextTick } from 'vue';
 import api from '../services/api.js';
 import router from '../router/index.js';
 
@@ -278,6 +280,8 @@ const triggerFileInput = () => {
 
 // --- Редактор холста (Canvas) ---
 const isEditorOpen = ref(false);
+const editorReady = ref(false);
+const editorError = ref('');
 const editorCanvas = ref(null);
 const originalFileName = ref('');
 const brushColor = ref('#ff0000');
@@ -287,33 +291,59 @@ let isDrawing = false;
 let ctx = null;
 let originalImageObj = null;
 
-const onFileSelected = (event) => {
+const onFileSelected = async (event) => {
   const file = event.target.files[0];
   if (!file) return;
 
   originalFileName.value = file.name;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    initCanvasEditor(e.target.result);
-  };
-  reader.readAsDataURL(file);
+  editorReady.value = false;
+  editorError.value = '';
   event.target.value = '';
+
+  if (!file.type.startsWith('image/')) {
+    editorError.value = 'Выберите файл изображения.';
+    isEditorOpen.value = true;
+    return;
+  }
+
+  try {
+    const imageSrc = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Не удалось прочитать файл.'));
+      reader.readAsDataURL(file);
+    });
+    await initCanvasEditor(imageSrc);
+  } catch (error) {
+    editorError.value = error.message || 'Не удалось открыть изображение.';
+    isEditorOpen.value = true;
+  }
 };
 
-const initCanvasEditor = (imageSrc) => {
+const initCanvasEditor = async (imageSrc) => {
   isEditorOpen.value = true;
-  originalImageObj = new Image();
-  originalImageObj.src = imageSrc;
-  originalImageObj.onload = () => {
-    const canvas = editorCanvas.value;
-    const maxWidth = 900;
-    const scale = Math.min(1, maxWidth / originalImageObj.width);
-    canvas.width = originalImageObj.width * scale;
-    canvas.height = originalImageObj.height * scale;
+  editorReady.value = false;
+  await nextTick();
 
-    ctx = canvas.getContext('2d');
-    ctx.drawImage(originalImageObj, 0, 0, canvas.width, canvas.height);
-  };
+  const canvas = editorCanvas.value;
+  if (!canvas) throw new Error('Не удалось открыть редактор изображения.');
+
+  originalImageObj = new Image();
+  await new Promise((resolve, reject) => {
+    originalImageObj.onload = resolve;
+    originalImageObj.onerror = () => reject(new Error('Не удалось декодировать изображение.'));
+    originalImageObj.src = imageSrc;
+  });
+
+  const maxWidth = 900;
+  const scale = Math.min(1, maxWidth / originalImageObj.width);
+  canvas.width = Math.max(1, Math.round(originalImageObj.width * scale));
+  canvas.height = Math.max(1, Math.round(originalImageObj.height * scale));
+
+  ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Браузер не смог подготовить холст для изображения.');
+  ctx.drawImage(originalImageObj, 0, 0, canvas.width, canvas.height);
+  editorReady.value = true;
 };
 
 const resetToOriginal = () => {
@@ -356,7 +386,7 @@ const cancelEdit = () => {
 
 // Отправка на бэкенд
 const handleAdd = async () => {
-  if (!selectedFile.value) return;
+  if (!selectedFile.value) return false;
 
   const formData = new FormData();
   formData.append('image', selectedFile.value);
@@ -364,34 +394,46 @@ const handleAdd = async () => {
   uploading.value = true;
   try {
     const response = await api.post('/image/upload/', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+      headers: { 'Content-Type': 'multipart/form-data' },
     });
+    if (response.data?.error) throw new Error(response.data.error);
     console.log('Успешно загружено:', response.data);
     await fetchImages();
+    isEditorOpen.value = false;
+    return true;
   } catch (error) {
     console.error('Ошибка при загрузке:', error);
+    editorError.value = 'Не удалось загрузить фото. Проверьте соединение и попробуйте ещё раз.';
+    return false;
   } finally {
     uploading.value = false;
     selectedFile.value = null;
   }
 };
 
-const saveAndUpload = () => {
-  if (!editorCanvas.value) return;
-
-  editorCanvas.value.toBlob((blob) => {
-    if (!blob) return;
-
+const saveAndUpload = async () => {
+  if (!editorReady.value || !editorCanvas.value || uploading.value) return;
+  editorError.value = '';
+  uploading.value = true;
+  try {
+    const blob = await new Promise((resolve, reject) => {
+      editorCanvas.value.toBlob((result) => {
+        if (result) resolve(result);
+        else reject(new Error('Не удалось подготовить изображение к загрузке.'));
+      }, 'image/png');
+    });
     // Формируем имя файла с расширением .png
     const baseName = originalFileName.value.substring(0, originalFileName.value.lastIndexOf('.')) || 'image';
     const uploadName = `${baseName}_edited.png`;
 
     selectedFile.value = new File([blob], uploadName, { type: 'image/png' });
-    isEditorOpen.value = false;
-    handleAdd();
-  }, 'image/png');
+    await handleAdd();
+  } catch (error) {
+    console.error('Ошибка подготовки изображения:', error);
+    editorError.value = error.message || 'Не удалось подготовить изображение к загрузке.';
+  } finally {
+    uploading.value = false;
+  }
 };
 
 // --- Галерея ---
@@ -404,11 +446,24 @@ const fetchImages = async () => {
     const response = await api.get('/image/get-all-image/');
     const items = Array.isArray(response.data) ? response.data : (response.data?.images || []);
 
-    list_img.value = items.map(item => ({
-      name: item.name,
-      src: `data:image/jpeg;base64,${item.img}`,
-      bucket: item.bucket,
-    }));
+    list_img.value = items.map(item => {
+      const extension = item.name?.split('.').pop()?.toLowerCase();
+      const contentType = item.content_type || ({
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        png: 'image/png',
+        gif: 'image/gif',
+        webp: 'image/webp',
+        bmp: 'image/bmp',
+        svg: 'image/svg+xml',
+        avif: 'image/avif',
+      }[extension] || 'image/jpeg');
+      return {
+        name: item.name,
+        src: `data:${contentType};base64,${item.img}`,
+        bucket: item.bucket,
+      };
+    });
   } catch (error) {
     console.error('Ошибка при загрузке картинок:', error);
   } finally {
@@ -418,7 +473,7 @@ const fetchImages = async () => {
 
 const handleLogout = async () => {
   try {
-    await api.delete('/auth/logout/');
+    await api.post('/auth/logout/');
   } catch (error) {
     console.log('Сессия на сервере уже была недействительна:', error);
   } finally {
@@ -916,6 +971,16 @@ onMounted(() => {
   border: 1px solid #e2e8f0;
   border-radius: 6px;
   background: #f8fafc;
+}
+
+.editor-loading,
+.editor-error {
+  padding: 16px;
+  text-align: center;
+}
+
+.editor-error {
+  color: #b91c1c;
 }
 
 canvas {

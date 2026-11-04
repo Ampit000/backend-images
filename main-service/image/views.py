@@ -86,7 +86,10 @@ class GetAllImages(APIView):
     permission_classes = [IsAuthenticated]
     def get(self, request):
         try:
-            user = UserBucket.objects.get(user=request.user,)
+            user, _ = UserBucket.objects.get_or_create(
+                user=request.user,
+                defaults={'bucket': get_random_id_minio()}
+            )
             data = {'bucket_name': user.bucket}
             response = requests.get('http://fastapi_app:8080/get_all_file',params=data)
         except Exception as e:
@@ -105,7 +108,11 @@ class ShareFile(APIView):
         if response.status_code == 200:
             created_at = str(datetime.now() + timedelta(hours=3))
             send_img_data(key, bucket, created_at)
-        return HttpResponse(content=response.content, content_type="image/jpeg",status=response.status_code)
+        return HttpResponse(
+            content=response.content,
+            content_type=response.headers.get('Content-Type', 'application/octet-stream'),
+            status=response.status_code,
+        )
 
 class ForwardTextView(APIView):
     permission_classes = [IsAuthenticated]
@@ -120,7 +127,11 @@ class ForwardTextView(APIView):
         }
         response = requests.get('http://fastapi_app:8080/get_file',params=data)
 
-        return HttpResponse(content=response.content, content_type="image/jpeg")
+        return HttpResponse(
+            content=response.content,
+            content_type=response.headers.get('Content-Type', 'application/octet-stream'),
+            status=response.status_code,
+        )
 
 class GetStats(APIView):
     permission_classes = [IsAuthenticated]
@@ -167,6 +178,5 @@ class ForwardImageView(APIView):
         response = requests.post('http://fastapi_app:8080/upload', files=files,data=data)
 
         return Response(response.json(), status=response.status_code)
-
 
 

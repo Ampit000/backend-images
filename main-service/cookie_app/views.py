@@ -6,6 +6,13 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from main_service import settings
 
+
+class CurrentUserView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({'id': request.user.id, 'username': request.user.username})
+
 # ложу всю эту хуйню в set-cookie что бы на js нихуя небыло доступно
 def set_jwt_cookies(response: Response, access_token: str = None, refresh_token: str = None) -> Response:
     cookie_kwargs = {

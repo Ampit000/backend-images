@@ -37,14 +37,23 @@ async def consumer():
         bootstrap_servers=['kafka_service:29092'],
     )
 
+    client = None
     try:
         client = await clickhouse_connect.get_async_client(
-            host="clickhouse",
+            host="ch-server",
             port=8123,
             username="default",
-            password="123",
+            password="",
             database='default'
         )
+        await client.command("""
+            CREATE TABLE IF NOT EXISTS default.stats (
+                name_img LowCardinality(String),
+                bucket_name LowCardinality(String),
+                created_at DateTime DEFAULT now()
+            ) ENGINE = MergeTree
+            ORDER BY (bucket_name, name_img, created_at)
+        """)
         data = []
         await kafka_consumer.start()
         l.logger.info("consumer start")
@@ -66,8 +75,7 @@ async def consumer():
     finally:
         l.logger.info("consumer end")
         await kafka_consumer.stop()
-        await client.close()
+        if client is not None:
+            await client.close()
 if __name__ == "__main__":
     asyncio.run(consumer())
-
-

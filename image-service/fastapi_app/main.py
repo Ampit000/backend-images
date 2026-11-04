@@ -1,5 +1,6 @@
 import base64
 import traceback
+import mimetypes
 from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, Response, UploadFile, Form,Query
 from utils.random import get_random_id
@@ -14,6 +15,7 @@ l = LogCheck()
 @app.get("/get_all_file")
 def get_all_file(bucket_name: str = Query(...)):
     try:
+        m.chek_minio_bucket(bucket_name)
         list_images = m.get_all_minio_object(bucket_name)
         return list_images
     except Exception as e:
@@ -31,7 +33,8 @@ def get_image(key: str, bucket_name: str):
         if img_name != None:
             img_name = str(img_name)
             img = m.get_minio_object(img_name,bucket_name)
-            return Response(content=img, media_type="image/jpeg",status_code=200)
+            media_type = mimetypes.guess_type(img_name)[0] or "application/octet-stream"
+            return Response(content=img, media_type=media_type, status_code=200)
         else:
             raise HTTPException(status_code=404, detail="File not found")
     except HTTPException:

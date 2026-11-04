@@ -1,4 +1,5 @@
 import base64
+import mimetypes
 from io import BytesIO
 from typing import Iterator, Any
 from minio import Minio
@@ -58,13 +59,16 @@ class MinioClient():
 
     def delete_minio_object(self,bucket_name: str,name: str,) -> bool:
         try:
-            if not '.' in name:
-                object = self.minio_client.list_objects(bucket_name)
-                for obj in object:
-                    file_name = obj.object_name
-                    self.minio_client.remove_object(bucket_name=bucket_name, object_name=file_name)
-                return True
-            self.minio_client.remove_object(bucket_name=bucket_name, object_name=name)
+            objects = self.minio_client.list_objects(bucket_name, prefix=name)
+            matching_names = [
+                obj.object_name
+                for obj in objects
+                if obj.object_name == name or obj.object_name.startswith(name)
+            ]
+            if not matching_names:
+                return False
+            for object_name in matching_names:
+                self.minio_client.remove_object(bucket_name=bucket_name, object_name=object_name)
             return True
         except Exception as e:
             print(f"Ошибка: {e}")
@@ -80,11 +84,16 @@ class MinioClient():
             with response:
                 img_bytes = response.read()
                 img_b64 = base64.b64encode(img_bytes).decode('utf-8')
+                content_type = (
+                    response.headers.get('Content-Type')
+                    or mimetypes.guess_type(name.object_name)[0]
+                    or 'application/octet-stream'
+                )
                 final_dict = {
                     "name": name.object_name,
                     "img": img_b64,
                     "bucket": bucket_name,
+                    "content_type": content_type,
                 }
                 final_list.append(final_dict)
         return final_list
-

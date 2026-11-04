@@ -4,12 +4,28 @@ from fastapi import FastAPI, Query
 app = FastAPI()
 
 client = clickhouse_connect.get_client(
-            host="clickhouse",
+            host="ch-server",
             port=8123,
             username="default",
-            password="123",
+            password="",
             database='default'
         )
+
+
+def ensure_stats_table():
+    client.command("""
+        CREATE TABLE IF NOT EXISTS default.stats (
+            name_img LowCardinality(String),
+            bucket_name LowCardinality(String),
+            created_at DateTime DEFAULT now()
+        ) ENGINE = MergeTree
+        ORDER BY (bucket_name, name_img, created_at)
+    """)
+
+
+@app.on_event("startup")
+def initialize_stats_table():
+    ensure_stats_table()
 
 @app.get("/get_stats_img")
 def get_data(key: str):
@@ -77,7 +93,7 @@ def get_data(
     key_filter = "AND name_img = {key:String}" if key else ""
     query = f"""
             SELECT h.hour AS hour,
-        count(s.created_at) AS count
+        countIf(s.created_at > toDateTime(0)) AS count
             FROM
                 (
                 SELECT number AS hour
@@ -119,7 +135,7 @@ def get_data(
     key_filter = "AND name_img = {key:String}" if key else ""
     query = f"""
                  SELECT d.date AS day,
-        count(s.created_at) AS count
+        countIf(s.created_at > toDateTime(0)) AS count
                  FROM
                      (
                      SELECT today() - INTERVAL number DAY AS date
@@ -161,7 +177,7 @@ def get_data(
     key_filter = "AND name_img = {key:String}" if key else ""
     query = f"""
             SELECT formatDateTime(d.date, '%d.%m') AS day, 
-        count(s.created_at) AS count
+        countIf(s.created_at > toDateTime(0)) AS count
             FROM
                 (
                 SELECT today() - INTERVAL number DAY AS date
@@ -204,7 +220,7 @@ def get_data(
     key_filter = "AND name_img = {key:String}" if key else ""
     query = f"""
                  SELECT formatDateTime(m.month_start, '%d-%m') AS month,
-        count(s.created_at) AS count
+        countIf(s.created_at > toDateTime(0)) AS count
                  FROM
                      (
                      SELECT toStartOfMonth(today()) - INTERVAL number MONTH AS month_start
